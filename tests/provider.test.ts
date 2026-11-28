@@ -151,6 +151,46 @@ describe("verifyContracts", () => {
     assert.equal(result.violations.length, 0);
   });
 
+  it("ignores directories ending in .json when verifying contract files", async () => {
+    await mkdir(join(tmpDir, "archive.json"));
+    await writeFile(
+      join(tmpDir, "active.json"),
+      JSON.stringify({ operations: ["query { removedField }"] })
+    );
+
+    const result = await verifyContracts({
+      contractsPath: tmpDir,
+      schema: FULL_SCHEMA,
+    });
+
+    assert.equal(result.passed, false);
+    assert.deepEqual(
+      result.violations.map((violation) => violation.field),
+      ["Query.removedField"]
+    );
+  });
+
+  it("reports a non-string operation and continues verifying other operations", async () => {
+    await writeFile(
+      join(tmpDir, "mixed.json"),
+      JSON.stringify({ operations: [null, "query { removedField }"] })
+    );
+
+    const result = await verifyContracts({
+      contractsPath: tmpDir,
+      schema: FULL_SCHEMA,
+    });
+
+    assert.equal(result.passed, false);
+    assert.deepEqual(result.violations[0], {
+      field: "",
+      operation: "",
+      reason:
+        'Contract file "mixed.json" operation at index 0 must be a string',
+    });
+    assert.equal(result.violations[1]?.field, "Query.removedField");
+  });
+
   it("detects removed argument", async () => {
     const contract = defineContract({
       consumer: "web-app",

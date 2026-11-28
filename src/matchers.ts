@@ -12,6 +12,8 @@ import type { ContractViolation } from "./types";
 
 const UNKNOWN_FIELD_PATTERN = /Cannot query field "([^"]+)" on type "([^"]+)"/;
 
+const UNKNOWN_ARGUMENT_PATTERN = /Unknown argument "[^"]+" on field "([^"]+)"/;
+
 export function checkOperationCompatibility(
   operation: string,
   schema: GraphQLSchema
@@ -89,5 +91,5 @@ function extractFieldFromError(message: string): string {
   if (match) {
     return `${match[2]}.${match[1]}`;
   }
-  return "";
+  return message.match(UNKNOWN_ARGUMENT_PATTERN)?.[1] ?? "";
 }
