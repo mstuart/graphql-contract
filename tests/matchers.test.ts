@@ -75,7 +75,10 @@ describe("checkOperationCompatibility", () => {
       'query GetUser { user(id: "1") { id email } }',
       noArgSchema
     );
-    assert.ok(violations.length > 0);
+    assert.deepEqual(
+      violations.map((violation) => violation.field),
+      ["Query.user"]
+    );
   });
 
   it("handles valid deeply nested queries", () => {

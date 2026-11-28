@@ -22,8 +22,10 @@ export async function verifyContracts(
 
   let files: string[];
   try {
-    const entries = await readdir(contractsPath);
-    files = entries.filter((f) => f.endsWith(".json"));
+    const entries = await readdir(contractsPath, { withFileTypes: true });
+    files = entries
+      .filter((entry) => !entry.isDirectory() && entry.name.endsWith(".json"))
+      .map((entry) => entry.name);
   } catch (err) {
     throw createErrorWithCause(
       `Failed to read contracts directory: ${(err as Error).message}`,
@@ -65,9 +67,19 @@ export async function verifyContracts(
         return fileViolations;
       }
 
-      for (const operation of contract.operations) {
-        const opViolations = checkOperationCompatibility(operation, schema);
-        fileViolations.push(...opViolations);
+      const operations: unknown[] = contract.operations;
+      for (const [index, operation] of operations.entries()) {
+        if (typeof operation === "string") {
+          fileViolations.push(
+            ...checkOperationCompatibility(operation, schema)
+          );
+        } else {
+          fileViolations.push({
+            field: "",
+            operation: "",
+            reason: `Contract file "${file}" operation at index ${index} must be a string`,
+          });
+        }
       }
       return fileViolations;
     })
