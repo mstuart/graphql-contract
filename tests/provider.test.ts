@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -189,6 +189,36 @@ describe("verifyContracts", () => {
         'Contract file "mixed.json" operation at index 0 must be a string',
     });
     assert.equal(result.violations[1]?.field, "Query.removedField");
+  });
+
+  it("reports an unreadable contract while still checking other files", async () => {
+    await symlink(
+      join(tmpDir, "missing-target"),
+      join(tmpDir, "unreadable.json")
+    );
+    await writeFile(
+      join(tmpDir, "active.json"),
+      JSON.stringify({ operations: ["query { removedField }"] })
+    );
+
+    const result = await verifyContracts({
+      contractsPath: tmpDir,
+      schema: FULL_SCHEMA,
+    });
+
+    assert.equal(result.passed, false);
+    assert.equal(result.violations.length, 2);
+    assert.ok(
+      result.violations.some(
+        (violation) =>
+          violation.reason === "Failed to read contract file: unreadable.json"
+      )
+    );
+    assert.ok(
+      result.violations.some(
+        (violation) => violation.field === "Query.removedField"
+      )
+    );
   });
 
   it("detects removed argument", async () => {
