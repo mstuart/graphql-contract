@@ -41,7 +41,17 @@ export async function verifyContracts(
     files.map(async (file) => {
       const fileViolations: ContractViolation[] = [];
       const filePath = join(contractsPath, file);
-      const raw = await readFile(filePath, "utf-8");
+      let raw: string;
+      try {
+        raw = await readFile(filePath, "utf-8");
+      } catch {
+        fileViolations.push({
+          field: "",
+          operation: "",
+          reason: `Failed to read contract file: ${file}`,
+        });
+        return fileViolations;
+      }
 
       let contract: Partial<GraphQLContract> | null;
       try {
