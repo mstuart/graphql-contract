@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import fs, { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -136,6 +137,31 @@ describe("verifyContracts", () => {
 
     assert.equal(result.passed, true);
     assert.equal(result.violations.length, 0);
+  });
+
+  it("reports contracts in filename order regardless of directory enumeration", async (t) => {
+    await writeFile(join(tmpDir, "a-invalid.json"), "{");
+    await writeFile(join(tmpDir, "z-invalid.json"), "{");
+    const entries = await fs.readdir(tmpDir, { withFileTypes: true });
+    const reversed = entries.toSorted((a, b) => b.name.localeCompare(a.name));
+    const readDirectory = t.mock.method(fs, "readdir", async () => reversed);
+    syncBuiltinESMExports();
+    try {
+      const result = await verifyContracts({
+        contractsPath: tmpDir,
+        schema: FULL_SCHEMA,
+      });
+      assert.deepEqual(
+        result.violations.map(({ reason }) => reason),
+        [
+          "Failed to parse contract file: a-invalid.json",
+          "Failed to parse contract file: z-invalid.json",
+        ]
+      );
+    } finally {
+      readDirectory.mock.restore();
+      syncBuiltinESMExports();
+    }
   });
 
   it("returns passed true for empty contracts directory", async () => {
