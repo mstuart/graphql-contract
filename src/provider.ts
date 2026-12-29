@@ -25,7 +25,8 @@ export async function verifyContracts(
     const entries = await readdir(contractsPath, { withFileTypes: true });
     files = entries
       .filter((entry) => !entry.isDirectory() && entry.name.endsWith(".json"))
-      .map((entry) => entry.name);
+      .map((entry) => entry.name)
+      .sort();
   } catch (err) {
     throw createErrorWithCause(
       `Failed to read contracts directory: ${(err as Error).message}`,
