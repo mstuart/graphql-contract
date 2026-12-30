@@ -293,3 +293,27 @@ it("reports null and empty-operation contract documents as violations", async (t
   assert.equal(result.passed, false);
   assert.equal(result.violations.length, 2);
 });
+
+it("returns every diagnostic for a large contract", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "contract-large-"));
+  t.after(() => rm(dir, { force: true, recursive: true }));
+  const operationCount = 150_000;
+  await writeFile(
+    join(dir, "large.json"),
+    JSON.stringify({
+      operations: Array.from({ length: operationCount }, () => null),
+    })
+  );
+
+  const result = await verifyContracts({
+    contractsPath: dir,
+    schema: FULL_SCHEMA,
+  });
+
+  assert.equal(result.passed, false);
+  assert.equal(result.violations.length, operationCount);
+  assert.equal(
+    result.violations.at(-1)?.reason,
+    `Contract file "large.json" operation at index ${operationCount - 1} must be a string`
+  );
+});

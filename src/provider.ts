@@ -18,7 +18,6 @@ export async function verifyContracts(
   opts: VerifyContractsOptions
 ): Promise<VerifyContractsResult> {
   const { schema, contractsPath } = opts;
-  const violations: ContractViolation[] = [];
 
   let files: string[];
   try {
@@ -95,7 +94,7 @@ export async function verifyContracts(
       return fileViolations;
     })
   );
-  violations.push(...violationGroups.flat());
+  const violations = violationGroups.flat();
 
   return {
     passed: violations.length === 0,
