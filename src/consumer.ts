@@ -14,10 +14,10 @@ function createErrorWithCause(message: string, cause: unknown): Error {
 }
 
 export function defineContract(opts: DefineContractOptions): GraphQLContract {
-  if (!opts.consumer || typeof opts.consumer !== "string") {
+  if (typeof opts.consumer !== "string" || opts.consumer.trim() === "") {
     throw new Error("consumer name is required");
   }
-  if (!opts.provider || typeof opts.provider !== "string") {
+  if (typeof opts.provider !== "string" || opts.provider.trim() === "") {
     throw new Error("provider name is required");
   }
   if (!Array.isArray(opts.operations) || opts.operations.length === 0) {
@@ -26,6 +26,11 @@ export function defineContract(opts: DefineContractOptions): GraphQLContract {
 
   // Validate each operation is syntactically valid GraphQL
   for (const op of opts.operations) {
+    if (typeof op !== "string") {
+      throw new TypeError(
+        "Invalid GraphQL operation: operation must be a string"
+      );
+    }
     try {
       const document = parse(op);
       if (

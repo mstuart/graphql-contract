@@ -3,11 +3,14 @@ import { mkdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
+import { Source } from "graphql";
 import { defineContract, publishContract } from "../src/consumer";
 
 const INVALID_OPERATION_PATTERN = /Invalid GraphQL operation/;
 const MISSING_CONSUMER_PATTERN = /consumer name is required/;
 const MISSING_OPERATIONS_PATTERN = /at least one operation is required/;
+const MISSING_PROVIDER_PATTERN = /provider name is required/;
+const OPERATION_STRING_PATTERN = /operation must be a string/;
 
 describe("defineContract", () => {
   it("returns correct shape with valid inputs", () => {
@@ -72,6 +75,36 @@ describe("defineContract", () => {
           provider: "user-service",
         }),
       MISSING_OPERATIONS_PATTERN
+    );
+  });
+
+  it("rejects whitespace-only consumer and provider names", () => {
+    const input = {
+      consumer: "app",
+      operations: ["query { user { id } }"],
+      provider: "api",
+    };
+    assert.throws(
+      () => defineContract({ ...input, consumer: " \t" }),
+      MISSING_CONSUMER_PATTERN
+    );
+    assert.throws(
+      () => defineContract({ ...input, provider: " \n" }),
+      MISSING_PROVIDER_PATTERN
+    );
+  });
+
+  it("rejects a GraphQL Source because contract operations must serialize as strings", () => {
+    assert.throws(
+      () =>
+        Reflect.apply(defineContract, undefined, [
+          {
+            consumer: "app",
+            operations: [new Source("query { user { id } }")],
+            provider: "api",
+          },
+        ]),
+      OPERATION_STRING_PATTERN
     );
   });
 });
